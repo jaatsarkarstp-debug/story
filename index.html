@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OMNI AI Engine</title>
+    <style>
+        /* Modern Premium Dark Theme */
+        :root { --primary: #00f2fe; --secondary: #4facfe; --bg-color: #0b0f19; --card-bg: rgba(20, 25, 40, 0.8); }
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; }
+        body { background-color: var(--bg-color); background-image: radial-gradient(circle at top right, #1a233a, #0b0f19); color: #ffffff; min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 20px; }
+        .container { background: var(--card-bg); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); width: 100%; max-width: 650px; padding: 40px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); }
+        .header { text-align: center; margin-bottom: 30px; }
+        .header h1 { background: linear-gradient(to right, var(--primary), var(--secondary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-size: 2.2rem; margin-bottom: 5px; }
+        .header p { font-size: 0.9rem; color: #8892b0; letter-spacing: 0.5px; }
+        textarea { width: 100%; height: 120px; padding: 15px; background-color: rgba(0, 0, 0, 0.3); color: #fff; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 10px; resize: none; font-size: 16px; margin-bottom: 20px; }
+        textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 10px rgba(0, 242, 254, 0.2); }
+        
+        .main-btn { width: 100%; background: linear-gradient(135deg, var(--secondary), var(--primary)); color: #fff; border: none; padding: 15px; font-size: 18px; border-radius: 10px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        .main-btn:hover { opacity: 0.9; transform: translateY(-2px); }
+        .main-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        
+        #loadingStatus { display: none; text-align: center; margin-top: 20px; color: var(--primary); font-weight: 500; font-style: italic; }
+        .output-section { display: none; margin-top: 30px; animation: fadeIn 0.5s ease; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .result-box { background-color: rgba(0, 0, 0, 0.4); padding: 20px; border-radius: 10px; margin-bottom: 20px; border-left: 4px solid var(--primary); }
+        .result-box h3 { color: var(--primary); margin-bottom: 15px; font-size: 1.1rem; }
+        .story-text { line-height: 1.7; color: #e6f1ff; font-size: 1.05rem; }
+        img { width: 100%; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+        
+        .audio-btn { background: transparent; border: 2px solid var(--primary); color: var(--primary); padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 16px; font-weight: bold; transition: 0.3s; display: flex; align-items: center; justify-content: center; width: 100%; }
+        .audio-btn:hover { background: rgba(0, 242, 254, 0.1); }
+        
+        .error-message { color: #ff4d4d; text-align: center; margin-top: 15px; display: none; background: rgba(255, 77, 77, 0.1); padding: 10px; border-radius: 8px; border: 1px solid #ff4d4d;}
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <h1>OMNI AI Engine</h1>
+            <p>Project by JAAT | Narayana E Techno School, Ajmer</p>
+        </div>
+
+        <textarea id="promptInput" placeholder="Apni story ka idea yahan enter karein..."></textarea>
+        
+        <button id="generateBtn" class="main-btn" onclick="generateRealMagic()">Generate Story & Media</button>
+
+        <div id="loadingStatus">AI Engine working... Please wait a few seconds.</div>
+        <div id="errorMessage" class="error-message"></div>
+
+        <div class="output-section" id="outputArea">
+            <div class="result-box">
+                <h3>📖 AI Story Generation</h3>
+                <div class="story-text" id="storyOutput"></div>
+            </div>
+
+            <div class="result-box">
+                <h3>🎧 AI Voice Narration</h3>
+                <button id="audioBtn" class="audio-btn" onclick="toggleAudio()">🔊 Play Narration</button>
+            </div>
+
+            <div class="result-box">
+                <h3>🎨 AI Illustration</h3>
+                <img id="imageOutput" src="" alt="AI Generated Graphic">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentStoryText = "";
+        let isSpeaking = false;
+
+        async function generateRealMagic() {
+            const prompt = document.getElementById("promptInput").value;
+            const btn = document.getElementById("generateBtn");
+            const loading = document.getElementById("loadingStatus");
+            const outputArea = document.getElementById("outputArea");
+            const errorMsg = document.getElementById("errorMessage");
+            const imageOutput = document.getElementById("imageOutput");
+
+            if (!prompt.trim()) {
+                alert("Please enter a prompt first!");
+                return;
+            }
+
+            // Reset UI
+            btn.disabled = true;
+            loading.style.display = "block";
+            outputArea.style.display = "none";
+            errorMsg.style.display = "none";
+            window.speechSynthesis.cancel(); // Stop any playing audio
+            isSpeaking = false;
+            document.getElementById("audioBtn").innerText = "🔊 Play Narration";
+
+            try {
+                // 1. GENERATE STORY (Using Pollinations Text API)
+                const textUrl = `https://text.pollinations.ai/prompt/Write a short, cinematic and engaging 3-sentence story about: ${encodeURIComponent(prompt)}`;
+                const textResponse = await fetch(textUrl);
+                
+                if (!textResponse.ok) throw new Error("Failed to generate story.");
+                
+                currentStoryText = await textResponse.text();
+                document.getElementById("storyOutput").innerText = currentStoryText;
+
+                // 2. GENERATE IMAGE (Using Pollinations Image API)
+                const imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt + ", epic, cinematic lighting, highly detailed, digital art")}`;
+                
+                // Pre-load image before showing output to make it look professional
+                await new Promise((resolve, reject) => {
+                    imageOutput.onload = resolve;
+                    imageOutput.onerror = () => reject(new Error("Failed to load image."));
+                    imageOutput.src = imageUrl;
+                });
+
+                // Show all outputs once everything is ready
+                outputArea.style.display = "block";
+
+            } catch (error) {
+                console.error(error);
+                errorMsg.innerText = "Error: " + error.message;
+                errorMsg.style.display = "block";
+            } finally {
+                btn.disabled = false;
+                loading.style.display = "none";
+            }
+        }
+
+        // Custom function to handle browser text-to-speech
+        function toggleAudio() {
+            const btn = document.getElementById("audioBtn");
+            
+            if (isSpeaking) {
+                window.speechSynthesis.cancel();
+                isSpeaking = false;
+                btn.innerText = "🔊 Play Narration";
+            } else {
+                if (currentStoryText !== "") {
+                    const speech = new SpeechSynthesisUtterance(currentStoryText);
+                    speech.lang = 'en-US'; 
+                    speech.rate = 0.9; // Slightly slower for better storytelling
+                    speech.pitch = 1;
+                    
+                    // Reset button when audio finishes
+                    speech.onend = function() {
+                        isSpeaking = false;
+                        btn.innerText = "🔊 Play Narration";
+                    };
+
+                    window.speechSynthesis.speak(speech);
+                    isSpeaking = true;
+                    btn.innerText = "⏹️ Stop Narration";
+                }
+            }
+        }
+    </script>
+</body>
+</html>
